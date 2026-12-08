@@ -18,7 +18,7 @@ set(NOS_BASE_SRCLIST
     ../posix/src/os-impl-mutex.c
     src/NOS-time.c
     src/os-impl-binsem.c
-    src/os-impl-bsd-select.c
+    ../portable/os-impl-bsd-select.c   # v7: upstream now resolves abs timeouts via OS_GetLocalTime_Impl (NOS sim time)
     src/os-impl-common.c
     src/os-impl-console.c
     src/os-impl-countsem.c
@@ -34,6 +34,8 @@ set(NOS_IMPL_SRCLIST
     ../portable/os-impl-posix-io.c
     ../portable/os-impl-posix-files.c
     ../portable/os-impl-posix-dirs.c
+    ../portable/os-impl-posix-file-allocate.c       # v7: OS_FileAllocate_Impl/OS_FileTruncate_Impl
+    ../portable/os-impl-posix-gettime-monotonic.c   # v7: OS_GetMonotonicTime_Impl (REAL clock - review for NOS sim time!)
 )
 
 if (OSAL_CONFIG_INCLUDE_SHELL)
@@ -64,14 +66,25 @@ endif ()
 
 if (OSAL_CONFIG_INCLUDE_NETWORK)
     list(APPEND NOS_IMPL_SRCLIST
-        ../portable/os-impl-bsd-sockets.c   # Use BSD socket layer implementation
-        ../portable/os-impl-posix-network.c # Use POSIX-defined hostname/id implementation
+        ../portable/os-impl-bsd-sockets.c
+        ../portable/os-impl-posix-network-gethostname.c
+        ../portable/os-impl-posix-network-gethostid.c
     )
+    if (OSAL_CONFIG_INCLUDE_DNS)
+        list(APPEND NOS_IMPL_SRCLIST ../portable/os-impl-bsd-sockets-dns.c)
+    else()
+        list(APPEND NOS_IMPL_SRCLIST ../portable/os-impl-bsd-sockets-no-dns.c)
+    endif()
 else()
     list(APPEND NOS_IMPL_SRCLIST
-        ../portable/os-impl-no-network.c    # non-implemented versions of all network APIs
-        ../portable/os-impl-no-sockets.c    # non-implemented versions of all socket APIs
+        ../portable/os-impl-no-sockets.c
     )
+endif ()
+
+if (OSAL_CONFIG_RWLOCK)
+    list(APPEND NOS_IMPL_SRCLIST ../posix/src/os-impl-rwlock.c)
+else ()
+    list(APPEND NOS_IMPL_SRCLIST ../portable/os-impl-no-rwlock.c)
 endif ()
 
 # Defines an OBJECT target named "osal_nos_impl" with selected source files
